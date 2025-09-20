@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bi-Coin</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  .card { border:1px solid #ccc; padding:15px; border-radius:6px; margin-bottom:12px; }
+  input, button { padding:6px; margin:4px; }
+  pre { background:#f5f5f5; padding:10px; border-radius:6px; }
+</style>
+</head>
+<body>
+<h2>Bi-Coin (1 BIC = Rp 1.000)</h2>
+
+<div class="card">
+  <h3>Buat Akun</h3>
+  <input id="nama" placeholder="Nama siswa">
+  <button onclick="daftar()">Daftar</button>
+</div>
+
+<div class="card">
+  <h3>Isi Saldo (Top-Up)</h3>
+  <input id="userTopup" placeholder="Nama siswa">
+  <input id="jumlahTopup" placeholder="Jumlah dalam Rupiah">
+  <button onclick="topup()">Isi</button>
+</div>
+
+<div class="card">
+  <h3>Transfer</h3>
+  <input id="dariUser" placeholder="Dari (nama)">
+  <input id="keUser" placeholder="Ke (nama)">
+  <input id="jumlahTransfer" placeholder="Jumlah dalam BIC">
+  <button onclick="transfer()">Kirim</button>
+</div>
+
+<div class="card">
+  <h3>Cek Saldo</h3>
+  <input id="cekUser" placeholder="Nama siswa">
+  <button onclick="cekSaldo()">Cek</button>
+  <div id="saldo"></div>
+</div>
+
+<div class="card">
+  <h3>Riwayat Transaksi</h3>
+  <pre id="riwayat">Belum ada transaksi.</pre>
+</div>
+
+<script>
+// simpan data di localStorage
+let users = JSON.parse(localStorage.getItem("users") || "{}");
+let riwayat = JSON.parse(localStorage.getItem("riwayat") || "[]");
+
+function simpan(){
+  localStorage.setItem("users", JSON.stringify(users));
+  localStorage.setItem("riwayat", JSON.stringify(riwayat));
+}
+
+function daftar(){
+  let nama = document.getElementById("nama").value.trim();
+  if(!nama){ alert("Masukkan nama siswa."); return; }
+  if(users[nama]){ alert("Nama sudah terdaftar."); return; }
+  users[nama] = { saldo: 0 };
+  simpan();
+  alert("Akun untuk "+nama+" berhasil dibuat.");
+}
+
+function topup(){
+  let nama = document.getElementById("userTopup").value.trim();
+  let rupiah = parseInt(document.getElementById("jumlahTopup").value);
+  if(!users[nama]){ alert("Siswa tidak ditemukan."); return; }
+  if(isNaN(rupiah) || rupiah <= 0){ alert("Masukkan jumlah yang benar."); return; }
+  let bic = Math.floor(rupiah/1000);
+  if(bic <= 0){ alert("Minimal Rp 1000 = 1 BIC"); return; }
+  users[nama].saldo += bic;
+  riwayat.unshift(`${new Date().toLocaleString()} - TopUp: ${nama} +${bic} BIC (Rp ${rupiah})`);
+  simpan();
+  tampilRiwayat();
+}
+
+function transfer(){
+  let dari = document.getElementById("dariUser").value.trim();
+  let ke = document.getElementById("keUser").value.trim();
+  let bic = parseInt(document.getElementById("jumlahTransfer").value);
+  if(!users[dari] || !users[ke]){ alert("Nama pengirim/penerima tidak ditemukan."); return; }
+  if(isNaN(bic) || bic <= 0){ alert("Masukkan jumlah yang benar."); return; }
+  if(users[dari].saldo < bic){ alert("Saldo tidak cukup."); return; }
+  users[dari].saldo -= bic;
+  users[ke].saldo += bic;
+  riwayat.unshift(`${new Date().toLocaleString()} - Transfer: ${dari} → ${ke} (${bic} BIC)`);
+  simpan();
+  tampilRiwayat();
+}
+
+function cekSaldo(){
+  let nama = document.getElementById("cekUser").value.trim();
+  if(!users[nama]){ alert("Nama tidak ditemukan."); return; }
+  document.getElementById("saldo").innerText = 
+    `${nama} : ${users[nama].saldo} BIC (Rp ${users[nama].saldo*1000})`;
+}
+
+function tampilRiwayat(){
+  document.getElementById("riwayat").innerText = riwayat.length>0 ? riwayat.join("\n") : "Belum ada transaksi.";
+}
+tampilRiwayat();
+</script>
+</body>
+</html>
